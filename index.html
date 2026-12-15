@@ -1,0 +1,417 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Контроль времени</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root {
+    --bg: var(--tg-theme-bg-color, #ffffff);
+    --text: var(--tg-theme-text-color, #111111);
+    --hint: var(--tg-theme-hint-color, #8a8f98);
+    --link: var(--tg-theme-link-color, #2481cc);
+    --btn: var(--tg-theme-button-color, #2481cc);
+    --btn-text: var(--tg-theme-button-text-color, #ffffff);
+    --card: var(--tg-theme-secondary-bg-color, #f1f2f5);
+    --section: var(--tg-theme-section-bg-color, var(--bg));
+    --sep: var(--tg-theme-section-separator-color, rgba(127, 127, 127, .22));
+    --red: #e0383e; --red-bg: rgba(224, 56, 62, .14);
+    --yellow: #b7791f; --yellow-bg: rgba(236, 178, 46, .2);
+    --green: #2f9e44; --green-bg: rgba(47, 158, 68, .15);
+    --grey-bg: rgba(127, 127, 127, .14);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not(.tg) {
+      --bg: #17212b; --text: #f5f5f5; --hint: #8b98a5; --link: #6ab3f3; --btn: #5288c1; --card: #232e3c; --section: #17212b;
+    }
+  }
+  .dark { --yellow: #f2c14e; --red: #ff6b6b; --green: #5fd17a; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); }
+  body { font: 15px/1.35 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased; }
+  .wrap { max-width: 640px; margin: 0 auto; padding: 12px 16px 32px; }
+  .seg { display: flex; background: var(--card); border-radius: 10px; padding: 3px; gap: 3px; }
+  .seg button { flex: 1; border: 0; background: transparent; color: var(--text); font: inherit; font-size: 14px; padding: 7px 0; border-radius: 8px; cursor: pointer; }
+  .seg button.on { background: var(--section); box-shadow: 0 1px 3px rgba(0, 0, 0, .12); font-weight: 600; }
+  .nav { display: flex; align-items: center; justify-content: space-between; margin: 12px 0 4px; }
+  .nav h1 { font-size: 19px; margin: 0; text-align: center; flex: 1; }
+  .nav button { border: 0; background: var(--card); color: var(--link); width: 36px; height: 36px; border-radius: 18px; font-size: 20px; cursor: pointer; }
+  .nav button:disabled { opacity: .35; cursor: default; }
+  .range { display: none; gap: 8px; margin-top: 10px; align-items: center; flex-wrap: wrap; }
+  .range.on { display: flex; }
+  .range input { flex: 1; min-width: 0; font: inherit; padding: 7px 8px; border-radius: 8px; border: 1px solid var(--sep); background: var(--section); color: var(--text); }
+  .range button, .primary { border: 0; background: var(--btn); color: var(--btn-text); font: inherit; font-weight: 600; padding: 8px 14px; border-radius: 8px; cursor: pointer; }
+  .sub { color: var(--hint); font-size: 13px; text-align: center; margin: 0 0 12px; }
+  .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+  .c { background: var(--card); border-radius: 12px; padding: 9px 10px; min-width: 0; }
+  .c b { display: block; font-size: 20px; line-height: 1.15; }
+  .c span { display: block; font-size: 12px; color: var(--hint); }
+  .c small { display: block; font-size: 11px; color: var(--hint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .c.red b { color: var(--red); } .c.yellow b { color: var(--yellow); } .c.green b { color: var(--green); }
+  .search { width: 100%; font: inherit; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--sep); background: var(--section); color: var(--text); margin-bottom: 8px; }
+  .list { background: var(--section); border-radius: 12px; overflow: hidden; }
+  .lh, .row { display: grid; grid-template-columns: 1fr 44px 44px 50px; gap: 4px; align-items: center; padding: 9px 12px; }
+  .lh { font-size: 11px; color: var(--hint); text-transform: lowercase; padding-bottom: 4px; }
+  .lh span, .row .n { text-align: right; }
+  .row { border-top: 1px solid var(--sep); cursor: pointer; }
+  .row:active { background: var(--card); }
+  .row .nm { min-width: 0; display: flex; gap: 8px; align-items: center; }
+  .row .nm div { min-width: 0; }
+  .row .nm b { display: block; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row .nm small { display: block; color: var(--hint); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row .n { font-variant-numeric: tabular-nums; }
+  .dot { flex: none; width: 12px; height: 12px; border-radius: 6px; background: var(--hint); opacity: .5; }
+  .dot.red { background: var(--red); opacity: 1; } .dot.yellow { background: #ecb22e; opacity: 1; } .dot.green { background: var(--green); opacity: 1; }
+  .att { background: var(--card); border-left: 3px solid var(--yellow); border-radius: 8px; padding: 10px 12px; margin-top: 14px; font-size: 14px; }
+  .att h3 { margin: 0 0 6px; font-size: 14px; }
+  .att div { margin: 3px 0; }
+  .empty, .state { text-align: center; padding: 36px 12px; color: var(--hint); }
+  .empty b, .state b { display: block; color: var(--text); font-size: 17px; margin-bottom: 6px; }
+  .state .icon { font-size: 40px; margin-bottom: 8px; }
+  .person { display: flex; gap: 12px; align-items: center; margin: 6px 0 14px; }
+  .ava { flex: none; width: 52px; height: 52px; border-radius: 26px; background: var(--btn); color: var(--btn-text); display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 18px; }
+  .person h2 { margin: 0; font-size: 19px; }
+  .person small { color: var(--hint); }
+  .back { border: 0; background: none; color: var(--link); font: inherit; padding: 4px 0; cursor: pointer; }
+  .days { background: var(--section); border-radius: 12px; overflow: hidden; }
+  .day { display: grid; grid-template-columns: 62px 1fr auto; gap: 8px; align-items: center; padding: 9px 12px; border-top: 1px solid var(--sep); }
+  .day:first-child { border-top: 0; }
+  .day .d { font-variant-numeric: tabular-nums; }
+  .day .d small { color: var(--hint); }
+  .day .t { color: var(--hint); font-variant-numeric: tabular-nums; font-size: 14px; white-space: nowrap; }
+  .chips { display: flex; flex-wrap: wrap; gap: 4px; justify-content: flex-end; }
+  .chip { font-size: 12px; padding: 2px 8px; border-radius: 10px; background: var(--grey-bg); color: var(--hint); white-space: nowrap; }
+  .chip.red { background: var(--red-bg); color: var(--red); font-weight: 600; }
+  .chip.yellow { background: var(--yellow-bg); color: var(--yellow); }
+  .chip.green { background: var(--green-bg); color: var(--green); }
+  h4 { margin: 18px 0 8px; font-size: 14px; color: var(--hint); font-weight: 500; }
+  .bars { display: flex; align-items: flex-end; gap: 8px; height: 132px; background: var(--section); border-radius: 12px; padding: 12px 12px 8px; }
+  .bar { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; min-width: 0; }
+  .bar i { display: block; width: 100%; max-width: 34px; background: var(--red); border-radius: 5px 5px 2px 2px; min-height: 2px; }
+  .bar i.zero { background: var(--sep); }
+  .bar b { font-size: 12px; margin-bottom: 3px; }
+  .bar span { font-size: 11px; color: var(--hint); margin-top: 4px; white-space: nowrap; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div id="main">
+    <div class="seg" role="tablist">
+      <button data-mode="week" class="on">Неделя</button>
+      <button data-mode="month">Месяц</button>
+      <button data-mode="range">Период…</button>
+    </div>
+    <div class="range" id="range">
+      <input type="date" id="rFrom" aria-label="С">
+      <input type="date" id="rTo" aria-label="По">
+      <button id="rGo">Показать</button>
+    </div>
+    <div class="nav" id="nav">
+      <button id="prev" aria-label="Раньше">‹</button>
+      <h1 id="title">…</h1>
+      <button id="next" aria-label="Позже">›</button>
+    </div>
+    <p class="sub" id="sub"></p>
+    <div id="body"></div>
+  </div>
+  <div id="card" class="hidden"></div>
+</div>
+<script>
+(function () {
+  'use strict';
+  var MONTHS = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
+  var MONTHS_N = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
+  var WD = ['вс', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'];
+  var tg = window.Telegram && window.Telegram.WebApp;
+  // Apps Script: сервер (MiniApp.js) вшивает HR_BOOT с параметрами кнопки — в iframe HtmlService location.search не исходный.
+  var BOOT = window.HR_BOOT || null;
+  var gas = Boolean(BOOT && BOOT.gas && window.google && google.script && google.script.run);
+  // Запасной вариант — страница на GitHub Pages: адрес веб-приложения Apps Script (…/exec). Пусто — не включён.
+  var MINIAPP_DATA_URL = 'https://script.google.com/macros/s/AKfycbxZ4_TtgMemAMAS6N_x9SmjaxbcrZfg7WcLUUJsWafntj4JV_8rHWxSliodT0gpm4A-QQ/exec';
+  var params = new URLSearchParams(BOOT ? BOOT.query || '' : location.search);
+  var demo = location.protocol === 'file:' || params.get('demo') === '1';
+  var state = { mode: 'week', from: null, to: null, report: null, open: params.get('employee') || null, pick: params.get('pick') === '1', query: '' };
+
+  // ── тема: Telegram.WebApp.themeParams (в демо — ?theme=light|dark) ──
+  var DEMO_THEMES = {
+    light: { bg_color: '#ffffff', text_color: '#000000', hint_color: '#999999', link_color: '#2481cc', button_color: '#2481cc', button_text_color: '#ffffff', secondary_bg_color: '#efeff3', section_bg_color: '#ffffff', section_separator_color: '#e7e7e7' },
+    dark: { bg_color: '#212121', text_color: '#ffffff', hint_color: '#aaaaaa', link_color: '#8774e1', button_color: '#8774e1', button_text_color: '#ffffff', secondary_bg_color: '#181818', section_bg_color: '#212121', section_separator_color: '#2f2f2f' },
+  };
+  var hashTheme = null; // тема из адреса страницы, если Telegram.WebApp в iframe Apps Script пуст
+  function applyTheme() {
+    var tp = (tg && tg.themeParams && Object.keys(tg.themeParams).length ? tg.themeParams : hashTheme) || {};
+    if (demo && params.get('theme')) tp = DEMO_THEMES[params.get('theme')] || tp;
+    var root = document.documentElement;
+    Object.keys(tp).forEach(function (k) { root.style.setProperty('--tg-theme-' + k.replace(/_/g, '-'), tp[k]); });
+    var scheme = (demo && params.get('theme')) || (tg && tg.colorScheme) || (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    root.classList.toggle('tg', Boolean(tp.bg_color));
+    root.classList.toggle('dark', scheme === 'dark');
+  }
+  if (tg) { try { tg.ready(); tg.expand(); tg.onEvent('themeChanged', applyTheme); } catch (e) { /* вне Telegram */ } }
+  applyTheme();
+
+  // ── даты (Europe/Moscow) ──
+  function p2(n) { return String(n).padStart(2, '0'); }
+  function iso(d) { return d.getUTCFullYear() + '-' + p2(d.getUTCMonth() + 1) + '-' + p2(d.getUTCDate()); }
+  function parse(s) { return new Date(s + 'T00:00:00Z'); }
+  function add(s, n) { var d = parse(s); d.setUTCDate(d.getUTCDate() + n); return iso(d); }
+  function today() { return iso(new Date(Date.now() + 3 * 3600000)); }
+  function monday(s) { var d = parse(s); var wd = (d.getUTCDay() + 6) % 7; return add(s, -wd); }
+  function monthStart(s) { return s.slice(0, 8) + '01'; }
+  function monthEnd(s) { var d = parse(monthStart(s)); d.setUTCMonth(d.getUTCMonth() + 1); d.setUTCDate(0); return iso(d); }
+  function dm(s) { return Number(s.slice(8, 10)) + ' ' + MONTHS[Number(s.slice(5, 7)) - 1]; }
+  function rangeRu(a, b) {
+    if (a === b) return dm(a);
+    if (a.slice(0, 7) === b.slice(0, 7)) return Number(a.slice(8, 10)) + '–' + dm(b);
+    return dm(a) + ' — ' + dm(b) + (a.slice(0, 4) !== b.slice(0, 4) ? ' ' + b.slice(0, 4) : '');
+  }
+  function esc(v) { return String(v === null || v === undefined ? '' : v).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function plural(n, a, b, c) { var x = Math.abs(n) % 100, y = x % 10; return x > 10 && x < 20 ? c : y === 1 ? a : y >= 2 && y <= 4 ? b : c; }
+  function minutes(t) { var m = /^(\d{1,2}):(\d{2})$/.exec(t || ''); return m ? Number(m[1]) * 60 + Number(m[2]) : null; }
+  function short(t) { return String(t || '').replace(/^0(\d)/, '$1'); }
+
+  // ── период ──
+  function setWeek(from) { state.mode = 'week'; state.from = from; state.to = add(from, 6); }
+  function setMonth(any) { state.mode = 'month'; state.from = monthStart(any); state.to = monthEnd(any); }
+  (function initPeriod() {
+    var f = params.get('from'), t = params.get('to');
+    var ok = /^\d{4}-\d{2}-\d{2}$/;
+    if (f && t && ok.test(f) && ok.test(t) && f <= t) {
+      if (monday(f) === f && add(f, 6) === t) setWeek(f);
+      else if (f === monthStart(f) && t === monthEnd(f)) setMonth(f);
+      else { state.mode = 'range'; state.from = f; state.to = t; }
+    } else setWeek(add(monday(today()), -7));
+  })();
+
+  // ── загрузка ──
+  var DATA_URL = location.pathname.replace(/\/+$/, '') + '/data';
+  function load() {
+    state.report = null;
+    render();
+    var key = state.from + '..' + state.to;
+    if (demo) {
+      ensureDemo(function () {
+        var all = window.HR_DEMO || {};
+        if (params.get('denied') === '1') return show({ status: 403 });
+        show({ status: 200, body: all[key] || emptyReport() });
+      });
+      return;
+    }
+    getInitData(function (initData) {
+      if (!initData) return show({ status: 403 });
+      request(initData, function (res) { if (key === state.from + '..' + state.to) show(res); });
+    });
+  }
+  // initData — от Telegram.WebApp; в iframe Apps Script он может быть пуст — тогда из адреса страницы (#tgWebAppData).
+  var hashInit = null;
+  function getInitData(cb) {
+    if (tg && tg.initData) return cb(tg.initData);
+    if (hashInit !== null || !(window.google && google.script && google.script.url)) return cb(hashInit || '');
+    google.script.url.getLocation(function (loc) {
+      var h = new URLSearchParams(String((loc && loc.hash) || '').replace(/^#/, ''));
+      hashInit = h.get('tgWebAppData') || '';
+      try { hashTheme = JSON.parse(h.get('tgWebAppThemeParams') || 'null'); } catch (e) { hashTheme = null; }
+      if (hashTheme) applyTheme();
+      cb(hashInit);
+    });
+  }
+  // Apps Script отвечает всегда 200: «Нет доступа» и прочие отказы — в теле { error }.
+  function statusOf(b) { return !b || typeof b !== 'object' ? 0 : b.error === 'Нет доступа' ? 403 : b.error ? 400 : 200; }
+  function request(initData, cb) {
+    if (gas) {
+      google.script.run
+        .withSuccessHandler(function (b) { cb({ status: statusOf(b), body: b }); })
+        .withFailureHandler(function () { cb({ status: 0 }); })
+        .miniAppData({ from: state.from, to: state.to, initData: initData });
+      return;
+    }
+    // GitHub Pages: GET на /exec — Google отвечает редиректом на googleusercontent.com (CORS открыт), fetch идёт за ним.
+    // GitHub Pages: GET на …/exec, Google отвечает редиректом на googleusercontent.com (CORS открыт) — fetch идёт за ним.
+    if (MINIAPP_DATA_URL) {
+      fetch(MINIAPP_DATA_URL + (MINIAPP_DATA_URL.indexOf('?') >= 0 ? '&' : '?') + 'data=1&from=' + state.from + '&to=' + state.to + '&initData=' + encodeURIComponent(initData), { redirect: 'follow', credentials: 'omit' })
+        .then(function (r) { return r.json(); })
+        .then(function (b) { cb({ status: statusOf(b), body: b }); })
+        .catch(function () { cb({ status: 0 }); });
+      return;
+    }
+    // n8n (архив): путь /data и заголовок
+    fetch(DATA_URL + '?from=' + state.from + '&to=' + state.to, { headers: { 'X-Telegram-Init-Data': initData } })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (b) { return { status: r.status, body: b }; }); })
+      .then(cb)
+      .catch(function () { cb({ status: 0 }); });
+  }
+  function ensureDemo(cb) {
+    if (window.HR_DEMO) return cb();
+    var s = document.createElement('script');
+    s.src = 'demo-data.js';
+    s.onload = cb; s.onerror = cb;
+    document.head.appendChild(s);
+  }
+  function emptyReport() { return { from: state.from, to: state.to, complete: false, totals: {}, employees: [], attention: [] }; }
+  var lastStatus = 200;
+  function show(res) {
+    lastStatus = res.status;
+    state.report = res.status === 200 ? res.body : null;
+    render();
+    if (state.open && state.report) openCard(state.open);
+  }
+
+  // ── главный экран ──
+  var $ = function (id) { return document.getElementById(id); };
+  function hasData(r) { return (r.employees || []).some(function (e) { return (e.days || []).some(function (d) { return d.arrival || d.departure || ['vacation', 'sick', 'absence', 'approved_absence'].indexOf(d.status) >= 0; }); }); }
+  function card(v, label, extra, cls) { return '<div class="c ' + (cls || '') + '"><b>' + v + '</b><span>' + label + '</span>' + (extra ? '<small>' + extra + '</small>' : '') + '</div>'; }
+  // Пунктуальность { onTime, of, pct }: «80%», «4 из 5»; без дней с приходом — «—».
+  function pctText(p) { return p && p.of ? p.pct + '%' : '—'; }
+  function punctText(p) { return p && p.of ? p.onTime + ' из ' + p.of : '—'; }
+  function pctClass(p) { return !p || !p.of ? '' : p.pct >= 80 ? 'green' : p.pct < 50 ? 'red' : ''; }
+  function render() {
+    Array.prototype.forEach.call(document.querySelectorAll('.seg button'), function (b) { b.classList.toggle('on', b.dataset.mode === state.mode); });
+    $('range').classList.toggle('on', state.mode === 'range');
+    $('rFrom').value = state.from; $('rTo').value = state.to;
+    $('prev').style.visibility = $('next').style.visibility = state.mode === 'range' ? 'hidden' : 'visible';
+    $('next').disabled = add(state.to, 1) > today();
+    $('title').textContent = state.mode === 'week' ? 'Неделя ' + rangeRu(state.from, state.to)
+      : state.mode === 'month' ? MONTHS_N[Number(state.from.slice(5, 7)) - 1] + ' ' + state.from.slice(0, 4) : rangeRu(state.from, state.to);
+    var r = state.report;
+    var denied = !r && lastStatus === 403;
+    document.querySelector('.seg').classList.toggle('hidden', denied);
+    $('nav').classList.toggle('hidden', denied);
+    if (denied) $('range').classList.remove('on');
+    if (!r) {
+      $('sub').textContent = '';
+      $('body').innerHTML = lastStatus === 403
+        ? '<div class="state"><div class="icon">🔒</div><b>Нет доступа</b>Попросите владельца бота открыть доступ: напишите боту /start.</div>'
+        : lastStatus === 0 || lastStatus >= 400 ? '<div class="state"><b>Не удалось загрузить</b>Проверьте связь и откройте отчёт ещё раз.<br><br><button class="primary" id="retry">Повторить</button></div>'
+        : '<div class="state">Загружаю…</div>';
+      if ($('retry')) $('retry').onclick = load;
+      if (lastStatus !== 200) lastStatus = 200;
+      return;
+    }
+    var n = (r.employees || []).length;
+    $('sub').textContent = n + ' ' + plural(n, 'сотрудник', 'сотрудника', 'сотрудников') + ' · ' + (r.complete ? 'данные полные' : 'данные неполные' + (r.missingDates ? ': нет данных за ' + r.missingDates : ''));
+    if (!hasData(r)) {
+      $('sub').textContent = '';
+      $('body').innerHTML = '<div class="empty"><b>За ' + esc(rangeRu(r.from, r.to)) + ' данных нет</b>'
+        + (r.lastDay && r.lastDay !== '0000-01-01' ? 'Последний день с отметками OfficeTime — ' + esc(r.lastDay.slice(8, 10) + '.' + r.lastDay.slice(5, 7)) + '.' : 'Отчёты OfficeTime ещё не поступали.')
+        + '<br>Выберите другой период.</div>';
+      return;
+    }
+    var t = r.totals || {};
+    var days = [].concat.apply([], r.employees.map(function (e) { return e.days || []; }));
+    var missOut = days.filter(function (d) { return (d.flags || []).indexOf('missing_out') >= 0; }).length;
+    var html = '<div class="cards">'
+      + card(t.late || 0, 'опозданий', 'согл. ' + (t.lateApproved || 0) + ' · нет ' + (t.lateUnapproved || 0), t.lateUnapproved ? 'red' : '')
+      + card(pctText(t.punctuality), 'пунктуальность', 'команды · вовремя ' + punctText(t.punctuality), pctClass(t.punctuality))
+      + card(t.early || 0, 'ранних уходов', 'согл. ' + (t.earlyApproved || 0))
+      + card(missOut, 'нет отметки ухода')
+      + card(t.noData || 0, 'без данных', 'рабочих дней')
+      + card((t.vacationDays || 0) + (t.sickDays || 0), 'отпуск/болезнь', 'дней')
+      + '</div>';
+    html += '<input class="search" id="q" type="search" placeholder="Найти сотрудника" value="' + esc(state.query) + '">';
+    html += '<div class="list"><div class="lh"><div>сотрудник</div><span>опозд.</span><span>минут</span><span>вовремя</span></div><div id="rows"></div></div>';
+    if ((r.attention || []).length) html += '<div class="att"><h3>Требует внимания</h3>' + r.attention.map(function (a) { return '<div>• ' + esc(a.text) + '</div>'; }).join('') + '</div>';
+    $('body').innerHTML = html;
+    rows();
+    $('q').oninput = function () { state.query = this.value; rows(); };
+    if (state.pick) { state.pick = false; $('q').focus(); }
+  }
+  function rows() {
+    var q = state.query.trim().toLowerCase().replace(/ё/g, 'е');
+    var list = state.report.employees.filter(function (e) { return !q || String(e.fullName || e.name).toLowerCase().replace(/ё/g, 'е').indexOf(q) >= 0; });
+    $('rows').innerHTML = list.length ? list.map(function (e) {
+      return '<div class="row" data-id="' + esc(e.employeeId) + '"><div class="nm"><i class="dot ' + esc(e.label) + '"></i><div><b>' + esc(e.name) + '</b><small>' + esc(e.schedule || '') + '</small></div></div>'
+        + '<div class="n">' + e.late + '</div><div class="n">' + e.lateMinutes + '</div><div class="n">' + esc(pctText(e.punctuality)) + '</div></div>';
+    }).join('') : '<div class="empty">Никого не нашли</div>';
+    Array.prototype.forEach.call(document.querySelectorAll('.row'), function (el) { el.onclick = function () { openCard(el.dataset.id); }; });
+  }
+
+  // ── карточка сотрудника ──
+  function chipsFor(d) {
+    var c = [];
+    var f = d.flags || [];
+    switch (d.status) {
+      case 'day_off': c.push(['', f.indexOf('weekend_work') >= 0 ? 'выходной, работал' : 'выходной']); break;
+      case 'holiday': c.push(['', 'праздник']); break;
+      case 'vacation': c.push(['green', 'отпуск']); break;
+      case 'sick': c.push(['green', 'болезнь']); break;
+      case 'approved_absence': c.push(['green', 'отсутствие · согласовано']); break;
+      case 'absence': c.push(['red', 'отсутствие']); break;
+      case 'no_data': case 'not_covered': c.push(['', 'нет данных']); break;
+      default:
+        if (f.indexOf('free_schedule') >= 0) c.push(['', 'работал']);
+        else if (d.punctuality === 'late') c.push(d.approved && d.approved.late ? ['green', 'согласовано +' + d.lateMinutes + ' мин'] : ['red', '+' + d.lateMinutes + ' мин']);
+        else if (d.punctuality === 'on_time' || d.punctuality === 'grace') c.push(['green', 'вовремя']);
+        if (f.indexOf('worked_off') >= 0) c.push(['green', 'отработал']);
+        if (d.earlyMinutes > 0) c.push([d.approved && d.approved.early ? 'green' : 'red', 'ушёл раньше на ' + d.earlyMinutes + ' мин' + (d.approved && d.approved.early ? ' · согл.' : '')]);
+        if (f.indexOf('missing_out') >= 0) c.push(['yellow', 'нет отметки ухода']);
+        if (f.indexOf('missing_in') >= 0) c.push(['yellow', 'нет отметки прихода']);
+    }
+    return c.map(function (x) { return '<span class="chip ' + x[0] + '">' + esc(x[1]) + '</span>'; }).join('');
+  }
+  function weeks(e) {
+    var map = {}, order = [];
+    (e.days || []).forEach(function (d) {
+      var w = monday(d.date);
+      if (!map[w]) { map[w] = { from: w, late: 0, minutes: 0 }; order.push(w); }
+      if (d.punctuality === 'late') { map[w].late += 1; map[w].minutes += d.lateMinutes || 0; }
+    });
+    return order.map(function (w) { return map[w]; });
+  }
+  function openCard(id) {
+    var r = state.report;
+    var e = r && r.employees.filter(function (x) { return x.employeeId === id; })[0];
+    if (!e) { state.open = null; return; }
+    state.open = id;
+    var p = e.punctuality || {};
+    var initials = String(e.fullName || e.name).split(/\s+/).slice(0, 2).map(function (w) { return w.charAt(0); }).join('').toUpperCase();
+    var ws = weeks(e);
+    var max = Math.max.apply(null, ws.map(function (w) { return w.late; }).concat([1]));
+    var html = (tg && tg.BackButton && !demo ? '' : '<button class="back" id="back">‹ Все сотрудники</button>')
+      + '<div class="person"><div class="ava">' + esc(initials) + '</div><div><h2>' + esc(e.fullName || e.name) + '</h2><small>' + esc(e.schedule || '') + ' · ' + esc(rangeRu(r.from, r.to)) + '</small></div></div>'
+      + '<div class="cards">' + card(pctText(p), 'пунктуальность', 'вовремя ' + punctText(p), pctClass(p)) + card(e.late, 'опозданий', e.late ? 'согл. ' + e.lateApproved : '', e.late - e.lateApproved > 0 ? 'red' : '') + card(e.lateMinutes, 'минут', 'опозданий', e.lateMinutes ? 'red' : '') + '</div>'
+      + '<h4>По дням</h4><div class="days">' + (e.days || []).map(function (d) {
+        var times = d.arrival || d.departure ? short(d.arrival || '—') + '–' + short(d.departure || '—') : '';
+        return '<div class="day"><div class="d">' + d.date.slice(8, 10) + '.' + d.date.slice(5, 7) + ' <small>' + WD[parse(d.date).getUTCDay()] + '</small></div><div class="t">' + esc(times) + '</div><div class="chips">' + chipsFor(d) + '</div></div>';
+      }).join('') + '</div>'
+      + '<h4>Опоздания по неделям</h4><div class="bars">' + ws.map(function (w) {
+        var h = Math.round(w.late / max * 100);
+        return '<div class="bar" title="' + w.minutes + ' мин"><b>' + w.late + '</b><i class="' + (w.late ? '' : 'zero') + '" style="height:' + Math.max(h, 2) + '%"></i><span>' + Number(w.from.slice(8, 10)) + '.' + w.from.slice(5, 7) + '</span></div>';
+      }).join('') + '</div>';
+    $('card').innerHTML = html;
+    $('main').classList.add('hidden');
+    $('card').classList.remove('hidden');
+    window.scrollTo(0, 0);
+    if ($('back')) $('back').onclick = closeCard;
+    if (tg && tg.BackButton && !demo) { tg.BackButton.show(); tg.BackButton.onClick(closeCard); }
+  }
+  function closeCard() {
+    state.open = null;
+    $('card').classList.add('hidden');
+    $('main').classList.remove('hidden');
+    if (tg && tg.BackButton && !demo) { tg.BackButton.hide(); tg.BackButton.offClick(closeCard); }
+  }
+
+  // ── управление ──
+  Array.prototype.forEach.call(document.querySelectorAll('.seg button'), function (b) {
+    b.onclick = function () {
+      var m = b.dataset.mode;
+      if (m === 'week') setWeek(add(monday(today()), -7));
+      else if (m === 'month') setMonth(add(today(), -1));
+      else { state.mode = 'range'; render(); return; }
+      load();
+    };
+  });
+  $('prev').onclick = function () { if (state.mode === 'week') setWeek(add(state.from, -7)); else setMonth(add(state.from, -1)); load(); };
+  $('next').onclick = function () { if (state.mode === 'week') setWeek(add(state.from, 7)); else setMonth(add(state.to, 1)); load(); };
+  $('rGo').onclick = function () {
+    var f = $('rFrom').value, t = $('rTo').value;
+    if (!f || !t || f > t) return;
+    state.mode = 'range'; state.from = f; state.to = t; load();
+  };
+  load();
+})();
+</script>
+</body>
+</html>
