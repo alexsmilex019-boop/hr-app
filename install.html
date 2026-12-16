@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Установка учёта работы за компьютером</title>
+<style>
+  body { font: 16px/1.5 -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color: #1f1f1f; background: #f6f6f4; margin: 0; }
+  main { max-width: 640px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 22px; line-height: 1.3; margin: 0 0 8px; }
+  .lead { color: #555; margin: 0 0 16px; }
+  .note { background: #fff4e5; border-left: 4px solid #e8a33d; padding: 10px 14px; border-radius: 6px; margin: 0 0 20px; }
+  ol { list-style: none; counter-reset: step; padding: 0; margin: 0; }
+  ol > li { counter-increment: step; background: #fff; border-radius: 10px; padding: 14px 16px 14px 56px; margin: 0 0 12px; position: relative; box-shadow: 0 1px 2px rgba(0,0,0,.06); }
+  ol > li::before { content: counter(step); position: absolute; left: 16px; top: 14px; width: 28px; height: 28px; border-radius: 50%; background: #1D9E75; color: #fff; font-weight: 600; text-align: center; line-height: 28px; }
+  h2 { font-size: 17px; margin: 0 0 4px; }
+  p { margin: 4px 0; }
+  .btn { display: inline-block; margin: 6px 0 2px; padding: 9px 16px; background: #1D9E75; color: #fff; text-decoration: none; border-radius: 8px; font-weight: 600; }
+  .hint { color: #666; font-size: 14px; }
+  b.ui { background: #eef0f2; border-radius: 4px; padding: 0 5px; font-weight: 600; }
+  .faq { margin-top: 28px; }
+  .faq h2 { margin-top: 18px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Учёт работы за компьютером — установка</h1>
+  <p class="lead">Займёт 5 минут. Права администратора не нужны.</p>
+  <p class="note">Ставьте только на свой личный рабочий компьютер — на общий компьютер не ставьте.</p>
+
+  <ol>
+    <li>
+      <h2>Скачайте ActivityWatch</h2>
+      <p>Это бесплатная программа, она считает время в программах.</p>
+      <a class="btn" href="https://github.com/ActivityWatch/activitywatch/releases/download/v0.14.3/activitywatch-v0.14.3-windows-x86_64-setup.exe">Скачать ActivityWatch</a>
+      <p class="hint">Если кнопка не сработала — откройте <a href="https://github.com/ActivityWatch/activitywatch/releases/tag/v0.14.3">страницу версии 0.14.3</a> и скачайте файл <b>activitywatch-v0.14.3-windows-x86_64-setup.exe</b>.</p>
+    </li>
+    <li>
+      <h2>Установите ActivityWatch</h2>
+      <p>Дважды щёлкните скачанный файл и нажимайте <b class="ui">Next</b> → <b class="ui">Install</b> → <b class="ui">Finish</b>. Галочку <b class="ui">Start ActivityWatch when Windows starts</b> не снимайте.</p>
+      <p>Если появилось «Windows защитил ваш компьютер» — нажмите <b class="ui">Подробнее</b> → <b class="ui">Выполнить в любом случае</b>.</p>
+      <p class="hint">После установки возле часов появится значок ActivityWatch. Если его нет — запустите ActivityWatch из меню «Пуск».</p>
+    </li>
+    <li>
+      <h2>Скачайте наш архив</h2>
+      <a class="btn" href="hr-activity.zip" download>Скачать hr-activity.zip</a>
+    </li>
+    <li>
+      <h2>Распакуйте архив</h2>
+      <p>Щёлкните по скачанному <b>hr-activity.zip</b> правой кнопкой → <b class="ui">Извлечь все…</b> → <b class="ui">Извлечь</b>. Откроется папка с файлами.</p>
+    </li>
+    <li>
+      <h2>Запустите install.cmd</h2>
+      <p>В распакованной папке дважды щёлкните <b>install.cmd</b>.</p>
+      <p>Если появилось «Windows защитил ваш компьютер» — нажмите <b class="ui">Подробнее</b> → <b class="ui">Выполнить в любом случае</b>.</p>
+    </li>
+    <li>
+      <h2>Готово</h2>
+      <p>Дождитесь надписи <b>«Готово. Можно закрыть окно»</b> и закройте окно. Больше ничего делать не нужно — всё работает само.</p>
+      <p class="hint">Не закрывайте ActivityWatch возле часов: без него время не считается.</p>
+    </li>
+  </ol>
+
+  <section class="faq">
+    <h2>Окно пишет «Сначала установите ActivityWatch»</h2>
+    <p>Сделайте шаги 1–2 (или запустите ActivityWatch из меню «Пуск»), потом снова запустите <b>install.cmd</b>.</p>
+    <h2>Как удалить</h2>
+    <p>Дважды щёлкните <b>uninstall.cmd</b> из той же папки (или скачайте архив заново). ActivityWatch удаляется как обычная программа: <b class="ui">Параметры</b> → <b class="ui">Приложения</b> → ActivityWatch → <b class="ui">Удалить</b>.</p>
+  </section>
+</main>
+</body>
+</html>
