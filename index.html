@@ -200,7 +200,7 @@
       return;
     }
     getInitData(function (initData) {
-      if (!initData) return show({ status: 403 });
+      if (!initData) return show({ status: 403, body: { error: 'Нет доступа', reason: 'no_init_data' } });
       request(initData, function (res) { if (key === state.from + '..' + state.to) show(res); });
     });
   }
@@ -251,8 +251,10 @@
   }
   function emptyReport() { return { from: state.from, to: state.to, complete: false, totals: {}, employees: [], attention: [] }; }
   var lastStatus = 200;
+  var lastReason = '';
   function show(res) {
     lastStatus = res.status;
+    lastReason = res.status === 0 ? 'network' : (res.body && res.body.reason) || '';
     state.report = res.status === 200 ? res.body : null;
     render();
     if (state.open && state.report) openCard(state.open);
@@ -282,8 +284,8 @@
     if (!r) {
       $('sub').textContent = '';
       $('body').innerHTML = lastStatus === 403
-        ? '<div class="state"><div class="icon">🔒</div><b>Нет доступа</b>Попросите владельца бота открыть доступ: напишите боту /start.</div>'
-        : lastStatus === 0 || lastStatus >= 400 ? '<div class="state"><b>Не удалось загрузить</b>Проверьте связь и откройте отчёт ещё раз.<br><br><button class="primary" id="retry">Повторить</button></div>'
+        ? '<div class="state"><div class="icon">🔒</div><b>Нет доступа</b>Попросите владельца бота открыть доступ: напишите боту /start.<br><small style="color:#999;font-size:11px">код: ' + esc(lastReason || 'unknown') + '</small></div>'
+        : lastStatus === 0 || lastStatus >= 400 ? '<div class="state"><b>Не удалось загрузить</b>Проверьте связь и откройте отчёт ещё раз.' + (lastReason ? '<br><small style="color:#999;font-size:11px">код: ' + esc(lastReason) + '</small>' : '') + '<br><br><button class="primary" id="retry">Повторить</button></div>'
         : '<div class="state">Загружаю…</div>';
       if ($('retry')) $('retry').onclick = load;
       if (lastStatus !== 200) lastStatus = 200;
